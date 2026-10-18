@@ -126,14 +126,17 @@ export function StepTrackerSettingsDialog({
               className="py-2"
             />
 
-            <div className="grid grid-cols-4 gap-2 pt-1">
+            <div className="grid grid-cols-5 gap-2 pt-1">
               {PRESETS.map((p) => {
-                const selected = draftGoal === p;
+                const selected = !showCustom && draftGoal === p;
                 return (
                   <button
                     key={p}
                     type="button"
-                    onClick={() => setDraftGoal(p)}
+                    onClick={() => {
+                      setShowCustom(false);
+                      setDraftGoal(p);
+                    }}
                     className={cn(
                       "relative py-2 rounded-lg text-xs font-semibold transition-all",
                       selected
@@ -150,7 +153,64 @@ export function StepTrackerSettingsDialog({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCustom(true);
+                  setCustomText(String(draftGoal));
+                }}
+                className={cn(
+                  "relative py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1",
+                  showCustom
+                    ? "border-2 border-emerald-400 bg-emerald-400/10 text-foreground"
+                    : "bg-secondary/50 text-muted-foreground hover:bg-secondary",
+                )}
+              >
+                {showCustom && (
+                  <div className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
+                    <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                  </div>
+                )}
+                <Pencil className="h-3 w-3" />
+                Custom
+              </button>
             </div>
+
+            {showCustom && (
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={GOAL_MIN}
+                  max={GOAL_CUSTOM_MAX}
+                  value={customText}
+                  onChange={(e) => {
+                    setCustomText(e.target.value);
+                    const n = Number(e.target.value);
+                    if (!Number.isNaN(n) && n >= GOAL_MIN && n <= GOAL_CUSTOM_MAX) {
+                      setDraftGoal(n);
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(customText);
+                    if (Number.isNaN(n) || customText.trim() === "") {
+                      setCustomText(String(draftGoal));
+                    } else {
+                      const clamped = Math.min(
+                        GOAL_CUSTOM_MAX,
+                        Math.max(GOAL_MIN, Math.round(n)),
+                      );
+                      setDraftGoal(clamped);
+                      setCustomText(String(clamped));
+                    }
+                  }}
+                  className="bg-secondary/50 border-border text-foreground"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">
+                  steps/day
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
