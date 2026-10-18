@@ -57,7 +57,10 @@ export function StepTrackerSettingsDialog({
 
   useEffect(() => {
     if (!open) return;
-    setDraftGoal(Number(settings?.daily_goal_steps ?? 10000));
+    const saved = Number(settings?.daily_goal_steps ?? 10000);
+    setDraftGoal(saved);
+    setShowCustom(!PRESETS.includes(saved));
+    setCustomText("");
   }, [open, settings]);
 
   const handleSave = async () => {
