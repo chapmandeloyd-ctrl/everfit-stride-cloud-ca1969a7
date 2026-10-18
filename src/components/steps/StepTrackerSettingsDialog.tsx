@@ -37,6 +37,8 @@ export function StepTrackerSettingsDialog({
 }: Props) {
   const queryClient = useQueryClient();
   const [draftGoal, setDraftGoal] = useState<number>(10000);
+  const [showCustom, setShowCustom] = useState(false);
+  const [customText, setCustomText] = useState<string>("");
   const [saving, setSaving] = useState(false);
 
   const { data: settings } = useQuery({
