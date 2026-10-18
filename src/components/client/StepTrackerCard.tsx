@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Footprints, Star, Settings, RefreshCw } from "lucide-react";
+import { Footprints, Star, Settings } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useHealthStats } from "@/hooks/useHealthData";
 import { useEffectiveClientId } from "@/hooks/useEffectiveClientId";
-import { useQueryClient } from "@tanstack/react-query";
+import { StepTrackerSettingsDialog } from "@/components/steps/StepTrackerSettingsDialog";
 
 /**
  * Daily Step Tracker — read-only card.
  * Mirrors the WaterTrackerCard animation/layout exactly.
  * Steps come from the Apple Health snapshot (useHealthStats → todaySteps).
- * No manual editing — taps refresh the snapshot.
+ * The goal is editable via the settings dialog (step_goal_settings).
  */
 
 const DEFAULT_GOAL = 10_000;
@@ -80,17 +82,34 @@ function SneakerIcon({ pulse }: { pulse: boolean }) {
 
 export function StepTrackerCard({ goal = DEFAULT_GOAL }: { goal?: number }) {
   const clientId = useEffectiveClientId();
-  const queryClient = useQueryClient();
-  const { data: stats, isLoading, isFetching } = useHealthStats(clientId ?? undefined);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const { data: stats, isLoading } = useHealthStats(clientId ?? undefined);
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const celebrationStorageKey = `steps-celebrated:${clientId ?? "anon"}:${todayKey}`;
 
+  // Goal settings — editable via the gear (falls back to the default)
+  const { data: goalSettings } = useQuery({
+    queryKey: ["step-goal-settings", clientId],
+    queryFn: async () => {
+      if (!clientId) return null;
+      const { data } = await supabase
+        .from("step_goal_settings")
+        .select("daily_goal_steps")
+        .eq("client_id", clientId)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!clientId,
+  });
+  const effectiveGoal = Number(goalSettings?.daily_goal_steps ?? goal);
+
   const steps = Math.max(0, Math.round(Number(stats?.todaySteps ?? 0)));
-  const cappedSteps = Math.min(steps, goal);
-  const progress = goal > 0 ? Math.min(cappedSteps / goal, 1) : 0;
+  const cappedSteps = Math.min(steps, effectiveGoal);
+  const progress = effectiveGoal > 0 ? Math.min(cappedSteps / effectiveGoal, 1) : 0;
   const percent = Math.round(progress * 100);
-  const remaining = Math.max(goal - cappedSteps, 0);
+  const remaining = Math.max(effectiveGoal - cappedSteps, 0);
   const message = useMemo(() => getMessage(progress), [progress]);
 
   const [celebrate, setCelebrate] = useState(false);
@@ -131,11 +150,6 @@ export function StepTrackerCard({ goal = DEFAULT_GOAL }: { goal?: number }) {
     previousProgressRef.current = progress;
   }, [progress, hasCelebrated, celebrationStorageKey]);
 
-  const handleRefresh = () => {
-    if (!clientId) return;
-    queryClient.invalidateQueries({ queryKey: ["health-stats", clientId] });
-  };
-
   return (
     <Card className="relative overflow-hidden border-border/60 bg-card">
       <CardContent className="p-5 space-y-4">
@@ -146,18 +160,11 @@ export function StepTrackerCard({ goal = DEFAULT_GOAL }: { goal?: number }) {
           </span>
           <button
             type="button"
-            onClick={handleRefresh}
+            onClick={() => setSettingsOpen(true)}
             className="h-9 w-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 active:scale-95 transition-all"
-            aria-label="Refresh steps from Apple Health"
-            title="Refresh from Apple Health"
+            aria-label="Open step tracker settings"
           >
-            <RefreshCw
-              className={cn(
-                "h-[20px] w-[20px]",
-                isFetching && "animate-spin"
-              )}
-              strokeWidth={1.75}
-            />
+            <Settings className="h-[22px] w-[22px]" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -165,7 +172,7 @@ export function StepTrackerCard({ goal = DEFAULT_GOAL }: { goal?: number }) {
         <div className="text-2xl font-bold text-foreground">
           {steps.toLocaleString()}
           <span className="text-muted-foreground font-medium">
-            /{goal.toLocaleString()} steps
+            /{effectiveGoal.toLocaleString()} steps
           </span>
         </div>
 
@@ -255,6 +262,12 @@ export function StepTrackerCard({ goal = DEFAULT_GOAL }: { goal?: number }) {
           </button>
         )}
       </CardContent>
+
+      <StepTrackerSettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        clientId={clientId}
+      />
     </Card>
   );
 }
