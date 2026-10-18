@@ -66,7 +66,10 @@ export function StepTrackerSettingsDialog({
   const handleSave = async () => {
     if (!clientId) return;
     setSaving(true);
-    const goal = Math.round(draftGoal);
+    const goal = Math.min(
+      GOAL_CUSTOM_MAX,
+      Math.max(GOAL_MIN, Math.round(draftGoal)),
+    );
 
     const { error } = await supabase
       .from("step_goal_settings")
