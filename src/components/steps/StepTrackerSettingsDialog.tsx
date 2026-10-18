@@ -8,7 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check } from "lucide-react";
+import { Check, Pencil } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 const GOAL_MIN = 1000;
 const GOAL_MAX = 30000;
+const GOAL_CUSTOM_MAX = 100000;
 const GOAL_STEP = 500;
 const PRESETS = [5000, 8000, 10000, 12500];
 
