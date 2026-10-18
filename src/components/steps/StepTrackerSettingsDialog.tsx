@@ -59,8 +59,9 @@ export function StepTrackerSettingsDialog({
     if (!open) return;
     const saved = Number(settings?.daily_goal_steps ?? 10000);
     setDraftGoal(saved);
-    setShowCustom(!PRESETS.includes(saved));
-    setCustomText("");
+    const isCustom = !PRESETS.includes(saved);
+    setShowCustom(isCustom);
+    setCustomText(isCustom ? String(saved) : "");
   }, [open, settings]);
 
   const handleSave = async () => {
